@@ -1,0 +1,131 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="d-flex align-items-center justify-content-between mb-4">
+    <h1 class="page-heading mb-0">Dashboard</h1>
+    @if (Model.HasTrackedCities)
+    {
+        <form asp-action="FetchNow" method="post" class="fetch-now-form" style="position:relative;z-index:1">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-outline-secondary btn-sm">↻ Refresh</button>
+        </form>
+    }
+</div>
+
+@if (!Model.HasTrackedCities)
+{
+    <div class="text-center py-5">
+        <p class="text-muted mb-3">No cities are being tracked yet.</p>
+        <a asp-controller="Cities" asp-action="Index" class="btn btn-primary btn-sm px-4">Add Your First City</a>
+    </div>
+}
+else if (!Model.Cards.Any())
+{
+    <div class="text-center py-5">
+        <p class="text-muted mb-3">Cities are tracked but no data has been collected yet.</p>
+        <form asp-action="FetchNow" method="post" class="fetch-now-form">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-primary btn-sm px-4">Fetch Data Now</button>
+        </form>
+    </div>
+}
+else
+{
+    <div class="row g-4">
+        @foreach (var card in Model.Cards)
+        {
+            var accentClass = card.AqiUs switch {
+                <= 50  => "aqi-good",
+                <= 100 => "aqi-moderate",
+                <= 150 => "aqi-sensitive",
+                <= 200 => "aqi-unhealthy",
+                <= 300 => "aqi-very-unhealthy",
+                _      => "aqi-hazardous"
+            };
+            <div class="col-md-6 col-xl-4">
+                <div class="card h-100 aqi-accent @accentClass position-relative" style="cursor:pointer">
+                    <div class="card-body pb-2">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div>
+                                <h5 class="mb-0 fw-semibold">
+                                    <a asp-controller="History" asp-action="Index"
+                                       asp-route-city="@card.City"
+                                       asp-route-state="@card.State"
+                                       asp-route-country="@card.Country"
+                                       class="stretched-link text-decoration-none text-reset">@card.City</a>
+                                </h5>
+                                <span class="text-muted small">@card.State, @card.Country</span>
+                            </div>
+                            @if (!string.IsNullOrEmpty(card.BadgeStyle))
+                            {
+                                <span class="badge rounded-pill" style="@card.BadgeStyle">@card.AqiLabel</span>
+                            }
+                            else
+                            {
+                                <span class="badge rounded-pill bg-@card.BadgeClass">@card.AqiLabel</span>
+                            }
+                        </div>
+
+                        <div class="d-flex align-items-baseline gap-2 mb-1">
+                            <span class="display-5 fw-bold lh-1">@card.AqiUs</span>
+                            <span class="text-muted small">AQI US</span>
+                        </div>
+
+                        <div class="stat-grid">
+                            <div>
+                                <div class="stat-label">Pollutant</div>
+                                <div class="stat-val">@card.MainPollutant</div>
+                            </div>
+                            <div>
+                                <div class="stat-label">Temperature</div>
+                                <div class="stat-val">@card.Temperature.ToString("0.#") °C</div>
+                            </div>
+                            <div>
+                                <div class="stat-label">Humidity</div>
+                                <div class="stat-val">@card.Humidity %</div>
+                            </div>
+                            <div>
+                                <div class="stat-label">Wind</div>
+                                <div class="stat-val">@card.WindSpeed.ToString("0.#") m/s</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer text-muted small px-3 py-2">
+                        Updated @card.FetchedAt.ToString("yyyy-MM-dd HH:mm") UTC
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@section Scripts {
+    <script>
+        $(document).on('submit', '.fetch-now-form', function (e) {
+            e.preventDefault();
+            let $form = $(this);
+            let $btn = $form.find('[type=submit]');
+            let origText = $btn.text();
+            $btn.prop('disabled', true).text('Fetching…');
+            $.ajax({
+                url: $form.attr('action'),
+                type: 'POST',
+                data: $form.serialize(),
+                success: function (res) {
+                    showPageAlert(res.success ? 'success' : 'danger', res.message);
+                    if (res.success) {
+                        setTimeout(function () { location.reload(); }, 900);
+                    } else {
+                        $btn.prop('disabled', false).text(origText);
+                    }
+                },
+                error: function () {
+                    showPageAlert('danger', 'Request failed. Please try again.');
+                    $btn.prop('disabled', false).text(origText);
+                }
+            });
+        });
+    </script>
+}

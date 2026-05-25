@@ -1,0 +1,169 @@
+@model HistoryViewModel
+@{
+    ViewData["Title"] = "History";
+}
+
+<h1 class="page-heading mb-4">History</h1>
+
+@if (!Model.TrackedCities.Any())
+{
+    <p class="text-muted">No cities tracked. <a asp-controller="Cities" asp-action="Index">Add one.</a></p>
+}
+else
+{
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        @foreach (var city in Model.TrackedCities)
+        {
+            <button type="button"
+                    class="btn btn-sm rounded-pill city-pill btn-outline-secondary"
+                    data-id="@city.Id"
+                    data-city="@city.City"
+                    data-state="@city.State"
+                    data-country="@city.Country">
+                @city.City <span class="text-muted ms-1" style="font-size:.75em">@city.Country</span>
+            </button>
+        }
+    </div>
+
+    <div id="history-content">
+        <p class="text-muted">Select a city above to view its AQI history.</p>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        let aqiChart = null;
+
+        function esc(s) { return $('<span>').text(String(s)).html(); }
+
+        function aqiBadge(aqi) {
+            let p = 'badge rounded-pill';
+            if (aqi <= 50)  return '<span class="' + p + ' bg-success">'                                          + aqi + '</span>';
+            if (aqi <= 100) return '<span class="' + p + ' bg-warning">'                                          + aqi + '</span>';
+            if (aqi <= 150) return '<span class="' + p + '" style="background-color:#fd7e14;color:#fff">'         + aqi + '</span>';
+            if (aqi <= 200) return '<span class="' + p + ' bg-danger">'                                           + aqi + '</span>';
+            if (aqi <= 300) return '<span class="' + p + '" style="background-color:#6f42c1;color:#fff">'         + aqi + '</span>';
+            return             '<span class="' + p + '" style="background-color:#800000;color:#fff">'             + aqi + '</span>';
+        }
+
+        function renderHistory(city, state, country, data) {
+            if (aqiChart) { aqiChart.destroy(); aqiChart = null; }
+
+            if (!data || data.length === 0) {
+                $('#history-content').html(
+                    '<p class="text-muted">No history recorded yet for <strong>' + esc(city) + '</strong>. Data will appear after the next fetch.</p>'
+                );
+                return;
+            }
+
+            let chronological = data.slice().reverse();
+            let labels    = chronological.map(function (s) { return s.fetchedAt.substring(5, 16).replace('T', ' '); });
+            let aqiValues = chronological.map(function (s) { return s.aqiUs; });
+
+            let rows = '';
+            data.forEach(function (s) {
+                rows +=
+                    '<tr>' +
+                    '<td class="text-muted small">'  + s.fetchedAt.substring(0, 16).replace('T', ' ') + '</td>' +
+                    '<td>'                           + aqiBadge(s.aqiUs)                               + '</td>' +
+                    '<td>'                           + esc(s.mainPollutant)                            + '</td>' +
+                    '<td>'                           + s.temperature.toFixed(1)                        + '</td>' +
+                    '<td>'                           + s.humidity                                      + '</td>' +
+                    '<td>'                           + s.windSpeed.toFixed(1)                          + '</td>' +
+                    '</tr>';
+            });
+
+            $('#history-content').html(
+                '<div class="d-flex align-items-baseline gap-2 mb-3">' +
+                    '<h5 class="mb-0 fw-semibold">' + esc(city) + '</h5>' +
+                    '<span class="text-muted small">' + esc(state) + ', ' + esc(country) + ' — last 30 days</span>' +
+                '</div>' +
+                '<div class="card mb-4"><div class="card-body"><canvas id="aqiChart" height="90"></canvas></div></div>' +
+                '<div class="card"><div class="table-responsive">' +
+                    '<table class="table table-hover align-middle mb-0">' +
+                        '<thead><tr>' +
+                            '<th>Timestamp (UTC)</th><th>AQI US</th><th>Pollutant</th>' +
+                            '<th>Temp (°C)</th><th>Humidity (%)</th><th>Wind (m/s)</th>' +
+                        '</tr></thead>' +
+                        '<tbody>' + rows + '</tbody>' +
+                    '</table>' +
+                '</div></div>'
+            );
+
+            let ctx = document.getElementById('aqiChart').getContext('2d');
+            aqiChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'AQI US',
+                        data: aqiValues,
+                        borderColor: '#4f6ef7',
+                        backgroundColor: 'rgba(79,110,247,.08)',
+                        fill: true,
+                        tension: 0.35,
+                        pointRadius: 2,
+                        pointHoverRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { mode: 'index', intersect: false }
+                    },
+                    scales: {
+                        x: {
+                            grid: { color: 'rgba(0,0,0,.04)' },
+                            ticks: { maxTicksLimit: 12, font: { size: 11 } }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: 'rgba(0,0,0,.04)' },
+                            ticks: { font: { size: 11 } },
+                            title: { display: true, text: 'AQI US', font: { size: 11 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function loadHistory(id, city, state, country) {
+            $('#history-content').html('<p class="text-muted">Loading…</p>');
+            $.ajax({
+                url: '/History/Data',
+                data: { trackedCityId: id },
+                dataType: 'json',
+                success: function (res) {
+                    if (!res.success) {
+                        $('#history-content').html('<p class="text-danger">' + esc(res.message) + '</p>');
+                        return;
+                    }
+                    renderHistory(city, state, country, res.data);
+                },
+                error: function () {
+                    $('#history-content').html('<p class="text-danger">Failed to load history. Please try again.</p>');
+                }
+            });
+        }
+
+        $('.city-pill').on('click', function () {
+            $('.city-pill').removeClass('btn-dark').addClass('btn-outline-secondary')
+                .find('span').removeClass('text-white-50').addClass('text-muted');
+            $(this).removeClass('btn-outline-secondary').addClass('btn-dark')
+                .find('span').removeClass('text-muted').addClass('text-white-50');
+            let $btn = $(this);
+            loadHistory($btn.data('id'), $btn.data('city'), $btn.data('state'), $btn.data('country'));
+        });
+
+        $(function () {
+            let params = new URLSearchParams(window.location.search);
+            let id = parseInt(params.get('trackedCityId'));
+            if (id) {
+                $('.city-pill').filter(function () {
+                    return $(this).data('id') === id;
+                }).trigger('click');
+            }
+        });
+    </script>
+}

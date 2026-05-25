@@ -1,0 +1,28 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AirWatch.Web", "AirWatch.Web\AirWatch.Web.csproj", "{8A2F4A12-815E-43DC-91E3-D39620806DCC}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AirWatch.Application", "AirWatch.Application\AirWatch.Application.csproj", "{CE6A1350-13C0-4EA3-8407-529A5475862C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AirWatch.Infrastructure", "AirWatch.Infrastructure\AirWatch.Infrastructure.csproj", "{22594FDB-D767-440E-A02E-FA060F4A4E6E}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{8A2F4A12-815E-43DC-91E3-D39620806DCC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8A2F4A12-815E-43DC-91E3-D39620806DCC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8A2F4A12-815E-43DC-91E3-D39620806DCC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8A2F4A12-815E-43DC-91E3-D39620806DCC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{CE6A1350-13C0-4EA3-8407-529A5475862C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CE6A1350-13C0-4EA3-8407-529A5475862C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CE6A1350-13C0-4EA3-8407-529A5475862C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CE6A1350-13C0-4EA3-8407-529A5475862C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{22594FDB-D767-440E-A02E-FA060F4A4E6E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{22594FDB-D767-440E-A02E-FA060F4A4E6E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{22594FDB-D767-440E-A02E-FA060F4A4E6E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{22594FDB-D767-440E-A02E-FA060F4A4E6E}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal
